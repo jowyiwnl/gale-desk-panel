@@ -2032,7 +2032,7 @@
   });
   $("btnMacShot").addEventListener("click", () => { showToast("Screenshot copied"); apiPost("/api/pc/macro", { name: "screenshot" }); });
   $("btnMacTerm").addEventListener("click", () => { showToast("Opening terminal"); apiPost("/api/pc/macro", { name: "terminal" }); });
-  $("btnMacLock").addEventListener("click", () => { showToast("PC bloqueado"); apiPost("/api/pc/macro", { name: "lock" }); });
+  $("btnMacLock").addEventListener("click", () => { showToast("PC locked"); apiPost("/api/pc/macro", { name: "lock" }); });
 
   $("btnPlayFavs").addEventListener("click", async () => {
     userOverrodeSlideUntil = 0;
@@ -2089,7 +2089,7 @@
     if (res && res.media) {
       applyMediaUI(res.media);
       const map = { off: "Repeat OFF", context: "Repeat playlist", track: "Repeat track" };
-      showToast(map[res.media.repeat] || "Repetir");
+      showToast(map[res.media.repeat] || "Repeat");
     }
   });
 

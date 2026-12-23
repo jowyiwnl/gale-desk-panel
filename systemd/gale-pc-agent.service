@@ -1,0 +1,16 @@
+[Unit]
+Description=Gale PC Agent (OpenRGB + MPRIS + GPU/CPU Telemetry + PipeWire Audio Deck)
+After=graphical-session.target pipewire.service
+
+[Service]
+Type=simple
+Environment=GALE_ALLOWED_IPS=127.0.0.1,::1,192.168.1.12
+Environment=GALE_HEADSET_SINK=@DEFAULT_SINK@
+Environment=GALE_SPEAKER_SINK=@DEFAULT_SINK@
+Environment=GALE_MIC_SOURCES=@DEFAULT_SOURCE@
+ExecStart=/usr/bin/python3 %h/.local/bin/gale-pc-agent.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Gale Desk Panel Backend (Home Assistant + PC Deck + Kiosk Bridge)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=GALE_ENV_FILE=/etc/gale-panel.env
+ExecStart=/usr/bin/python3 /opt/gale-panel/server.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

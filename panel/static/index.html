@@ -1,0 +1,2238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1600, height=720, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Gale Spatial Deck</title>
+<script src="/anime.min.js"></script>
+<style>
+  :root {
+    --ar: 170;
+    --ag: 205;
+    --ab: 255;
+    --accent: rgb(var(--ar), var(--ag), var(--ab));
+    --accent-14: rgba(var(--ar), var(--ag), var(--ab), 0.14);
+    --accent-24: rgba(var(--ar), var(--ag), var(--ab), 0.24);
+    --accent-40: rgba(var(--ar), var(--ag), var(--ab), 0.40);
+    --accent-60: rgba(var(--ar), var(--ag), var(--ab), 0.60);
+
+    --glass-edge: rgba(255, 255, 255, 0.12);
+    --glass-edge-top: rgba(255, 255, 255, 0.24);
+    --text: #f7f9ff;
+    --text-dim: rgba(235, 240, 255, 0.58);
+    --ok: #34e89e;
+    --warn: #ffc04d;
+    --danger: #ff4f73;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: none !important;
+  }
+
+  html, body {
+    width: 1600px;
+    height: 720px;
+    overflow: hidden;
+    background: #040508;
+    color: var(--text);
+    font-family: "DejaVu Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    position: relative;
+  }
+
+  /* Zero-blur GPU radial aurora -> locked 60/90fps on Panfrost */
+  .aurora-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: #05070c;
+    pointer-events: none;
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    will-change: transform;
+    transition: opacity 0.8s ease;
+  }
+
+  .orb-1 {
+    width: 1150px;
+    height: 820px;
+    left: -240px;
+    top: -320px;
+    background: radial-gradient(circle, rgba(var(--ar), var(--ag), var(--ab), 0.28) 0%, rgba(var(--ar), var(--ag), var(--ab), 0.09) 38%, transparent 70%);
+    animation: drift1 16s ease-in-out infinite alternate;
+  }
+
+  .orb-2 {
+    width: 1020px;
+    height: 820px;
+    right: -220px;
+    bottom: -320px;
+    background: radial-gradient(circle, rgba(var(--ar), var(--ag), var(--ab), 0.20) 0%, rgba(var(--ar), var(--ag), var(--ab), 0.06) 40%, transparent 70%);
+    animation: drift2 20s ease-in-out infinite alternate;
+  }
+
+  body.lights-off .orb-1 {
+    background: radial-gradient(circle, rgba(130, 170, 255, 0.11) 0%, transparent 66%);
+  }
+  body.lights-off .orb-2 {
+    background: radial-gradient(circle, rgba(100, 140, 220, 0.07) 0%, transparent 66%);
+  }
+  body.in-standby .orb {
+    animation-play-state: paused;
+  }
+
+  @keyframes drift1 {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(85px, 45px, 0) scale(1.08); }
+  }
+  @keyframes drift2 {
+    0%   { transform: translate3d(0, 0, 0) scale(1.04); }
+    100% { transform: translate3d(-75px, -40px, 0) scale(0.96); }
+  }
+
+  /* SVG Icons */
+  .ico {
+    width: 20px;
+    height: 20px;
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ico-md { width: 24px; height: 24px; }
+  .ico-lg { width: 28px; height: 28px; }
+  .ico-xl { width: 48px; height: 48px; }
+
+  /* Top Floating Bar */
+  .topbar {
+    position: relative;
+    z-index: 15;
+    height: 62px;
+    padding: 12px 26px 0 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .pill-cluster {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .glass-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: rgba(18, 22, 34, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .glass-pill.btn:active {
+    background: var(--accent-24);
+    border-color: var(--accent-40);
+  }
+
+  .led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 8px currentColor;
+  }
+  .led.ok { background: var(--ok); color: var(--ok); }
+  .led.off { background: var(--danger); color: var(--danger); }
+
+  /* Main 1600x658 Grid */
+  .workspace {
+    position: relative;
+    z-index: 5;
+    width: 1600px;
+    height: 658px;
+    padding: 18px 26px 24px 26px;
+    display: grid;
+    grid-template-columns: 904px 1fr;
+    gap: 22px;
+  }
+
+  /* Fast Specular Spatial Glass Card (no expensive backdrop-filter -> 60fps locked) */
+  .glass-card {
+    position: relative;
+    border-radius: 30px;
+    padding: 20px 24px;
+    background: linear-gradient(155deg, rgba(28, 33, 48, 0.80) 0%, rgba(13, 16, 24, 0.88) 100%);
+    border: 1px solid var(--glass-edge);
+    box-shadow:
+      inset 0 1px 0 var(--glass-edge-top),
+      0 14px 36px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    transition: border-color 0.5s ease, box-shadow 0.5s ease;
+    will-change: transform, opacity;
+  }
+  .glass-card.lit {
+    border-color: var(--accent-40);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      0 14px 36px rgba(0, 0, 0, 0.48),
+      0 0 32px -12px var(--accent-40);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .card-head h2 {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .status-chip {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: var(--text-dim);
+  }
+  .status-chip.accent {
+    background: var(--accent-24);
+    border-color: var(--accent-40);
+    color: #ffffff;
+  }
+  .status-chip.ok {
+    background: rgba(52, 232, 158, 0.16);
+    border-color: rgba(52, 232, 158, 0.36);
+    color: #9effd3;
+  }
+
+  /* Hydraulic Capsule Buttons */
+  .cap-btn {
+    position: relative;
+    overflow: hidden;
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.035) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 16px rgba(0, 0, 0, 0.25);
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    will-change: transform;
+  }
+  .cap-btn.primary {
+    background: linear-gradient(150deg, var(--accent-40) 0%, var(--accent-14) 100%);
+    border-color: var(--accent-60);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 0 24px -6px var(--accent-40);
+  }
+  .cap-btn.ok {
+    background: linear-gradient(150deg, rgba(52, 232, 158, 0.26) 0%, rgba(52, 232, 158, 0.08) 100%);
+    border-color: rgba(52, 232, 158, 0.45);
+    color: #e4fff3;
+  }
+  .cap-btn.danger {
+    background: linear-gradient(150deg, rgba(255, 79, 115, 0.24) 0%, rgba(255, 79, 115, 0.07) 100%);
+    border-color: rgba(255, 79, 115, 0.44);
+    color: #ffe7ec;
+  }
+
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.42) 0%, transparent 70%);
+    width: 120px;
+    height: 120px;
+    margin-left: -60px;
+    margin-top: -60px;
+    pointer-events: none;
+    transform: scale(0);
+  }
+
+  /* Left Column */
+  .left-col {
+    display: grid;
+    grid-template-rows: 224px 220px 132px;
+    gap: 20px;
+  }
+  .split-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  /* Lights */
+  .lights-grid {
+    display: grid;
+    grid-template-columns: 244px 1fr 164px;
+    gap: 18px;
+    align-items: center;
+    height: 138px;
+  }
+  .light-toggle-btn {
+    height: 128px;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 21px;
+  }
+  .light-bulb-orb {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, var(--accent) 58%, rgba(var(--ar), var(--ag), var(--ab), 0.7) 100%);
+    box-shadow: 0 0 24px var(--accent-60);
+    transition: background 0.4s ease, box-shadow 0.4s ease;
+  }
+  body.lights-off .light-bulb-orb {
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.22), rgba(255,255,255,0.06));
+    box-shadow: none;
+  }
+
+  .presets-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+  .preset-orb {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.35), 0 6px 16px rgba(0, 0, 0, 0.4);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .preset-orb.selected {
+    border: 3px solid #ffffff;
+    transform: scale(1.1);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.16), 0 0 24px currentColor;
+  }
+
+  .wheel-btn {
+    height: 128px;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 16px;
+  }
+  .wheel-ring {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: conic-gradient(#ff2a55, #ff9900, #e8ff00, #24ff9c, #00c8ff, #8a3cff, #ff2a55);
+    padding: 6px;
+  }
+  .wheel-ring::after {
+    content: "";
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #141824;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+  }
+
+  /* PC */
+  .pc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 6px;
+  }
+  .pc-btn {
+    height: 126px;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 18px;
+  }
+  .hold-fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(255, 79, 115, 0.28), rgba(255, 79, 115, 0.65));
+    transform: scaleX(0);
+    transform-origin: left center;
+    pointer-events: none;
+  }
+
+  /* TV + Server Audio */
+  .tv-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tv-pwr { height: 56px; font-size: 16px; }
+  .tv-sep {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 9px 0 7px 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .tv-sep::before, .tv-sep::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .tv-vol { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 10px; }
+  .vol-cap { height: 46px; border-radius: 16px; font-size: 15px; }
+
+  /* Quick Row */
+  .quick-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+  .quick-tile {
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .quick-title { font-size: 18px; font-weight: 700; }
+  .quick-badge-ico {
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* --- Right Column: Bulletproof Flex-Track Horizontal Swipe Carousel --- */
+  .right-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px 0 18px 0;
+  }
+
+  .swipe-viewport {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .slides-track {
+    display: flex;
+    width: 500%;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .slide {
+    flex: 0 0 20%;
+    width: 20%;
+    height: 100%;
+    padding: 0 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .tab-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding-top: 12px;
+  }
+  .tab-dot {
+    height: 10px;
+    width: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    transition: width 0.28s ease, background 0.28s ease;
+  }
+  .tab-dot.active {
+    width: 40px;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent-60);
+  }
+
+  /* Slide 0: Clock & Weather */
+  .clock-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .clock-digits {
+    font-size: 126px;
+    font-weight: 800;
+    letter-spacing: -4px;
+    line-height: 0.96;
+    color: #ffffff;
+    text-shadow: 0 8px 30px var(--accent-40);
+  }
+  .clock-sec {
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-left: 6px;
+    vertical-align: super;
+  }
+  .clock-date {
+    margin-top: 12px;
+    font-size: 22px;
+    color: var(--text-dim);
+    text-transform: capitalize;
+  }
+  .weather-glass {
+    padding: 20px 24px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .weather-l { display: flex; align-items: center; gap: 18px; }
+  .weather-temp { font-size: 46px; font-weight: 800; letter-spacing: -1px; }
+  .weather-cond { font-size: 15px; color: var(--text-dim); margin-top: 2px; }
+  .weather-r { display: flex; flex-direction: column; gap: 6px; text-align: right; font-size: 16px; color: var(--text-dim); }
+  .weather-r strong { color: var(--text); }
+
+  /* Slide 1: Server Metrics */
+  .gauges-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: auto 0;
+  }
+  .gauge-tile {
+    padding: 20px 18px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .g-svg { width: 84px; height: 84px; transform: rotate(-90deg); flex-shrink: 0; }
+  .g-bg { fill: none; stroke: rgba(255, 255, 255, 0.10); stroke-width: 7.5; }
+  .g-fg {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 7.5;
+    stroke-linecap: round;
+    stroke-dasharray: 214;
+    stroke-dashoffset: 214;
+    transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+  }
+  .g-val { font-size: 30px; font-weight: 800; }
+  .g-lbl { font-size: 13px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; margin-top: 2px; }
+
+  .net-strip {
+    padding: 18px 22px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .net-lbl { font-size: 12px; letter-spacing: 0.8px; color: var(--text-dim); font-weight: 700; }
+  .net-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
+
+  /* Slide 2: Services (Crisp 2x5 Symmetrical Grid) */
+  .svc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 1fr;
+    gap: 11px;
+    flex: 1;
+  }
+  .svc-pill {
+    padding: 12px 16px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .svc-pill.up { border-color: rgba(52, 232, 158, 0.24); }
+  .svc-pill.down { border-color: rgba(255, 79, 115, 0.36); background: rgba(255, 79, 115, 0.08); }
+  .svc-l { display: flex; align-items: center; gap: 11px; }
+  .svc-name { font-size: 15px; font-weight: 700; }
+  .svc-ms { font-size: 13px; font-weight: 700; color: var(--ok); }
+  .svc-pill.down .svc-ms { color: var(--danger); }
+
+  /* Slide 3: Media Player — 100% Symmetrical Layout */
+  .media-stage {
+    position: relative;
+    flex: 1;
+    border-radius: 24px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 26px;
+    background: radial-gradient(circle at 50% 35%, var(--accent-24) 0%, rgba(12, 15, 22, 0.65) 75%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .media-body {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    text-align: center;
+    gap: 12px;
+  }
+  .media-cover-wrap {
+    position: relative;
+    width: 224px;
+    height: 224px;
+    border-radius: 26px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.35s ease, opacity 0.35s ease;
+  }
+  .media-cover-wrap.paused { transform: scale(0.93); opacity: 0.78; }
+  .media-cover {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+  }
+  .media-cover.loaded { display: block; }
+  .media-cover-fallback {
+    color: rgba(255, 255, 255, 0.32);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .media-cover.loaded + .media-cover-fallback { display: none; }
+  .media-meta {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .media-title {
+    font-size: 24px;
+    font-weight: 800;
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+  }
+  .media-artist {
+    font-size: 16px;
+    color: var(--text-dim);
+    width: 100%;
+    max-width: 460px;
+    min-height: 20px;
+    margin: 0 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+  }
+  .media-prog-track {
+    width: 88%;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.15);
+    overflow: hidden;
+    margin: 10px auto 0 auto;
+  }
+  .media-prog-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #ffffff, var(--accent));
+    transition: width 0.6s linear;
+  }
+  .media-ctrls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 56px 72px 86px 72px 56px;
+    align-items: center;
+    justify-content: center;
+    justify-items: center;
+    gap: 14px;
+  }
+  .m-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.10);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform;
+  }
+  .m-btn.sm {
+    width: 52px;
+    height: 52px;
+    position: relative;
+  }
+  .m-btn.sm.active {
+    background: var(--accent-24);
+    border-color: var(--accent-60);
+    color: var(--accent);
+    box-shadow: 0 0 18px var(--accent-40);
+  }
+  .rep-one {
+    position: absolute;
+    right: 7px;
+    bottom: 6px;
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--accent);
+    display: none;
+  }
+  .m-btn.sm.rep-track .rep-one { display: block; }
+  .media-cover-wrap { cursor: pointer; }
+  .media-cover-wrap:active { transform: scale(0.95); }
+
+  /* Spotify Library Modal */
+  .lib-modal {
+    width: 1280px;
+    height: 610px;
+    border-radius: 34px;
+    padding: 24px 28px;
+    background: linear-gradient(155deg, #171c2b, #0c0f17);
+    border: 1px solid var(--accent-40);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 28px 70px rgba(0, 0, 0, 0.8);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transform: scale(0.95);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .modal-bg.open .lib-modal { transform: scale(1); }
+  .lib-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .lib-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .lib-pill {
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-dim);
+    font-size: 15px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lib-pill.active {
+    background: var(--accent-24);
+    border-color: var(--accent-60);
+    color: var(--text);
+  }
+  .lib-grid {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: none;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .lib-grid::-webkit-scrollbar { display: none; }
+  *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .lib-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    text-align: center;
+  }
+  .lib-item:active { transform: scale(0.96); background: var(--accent-16); border-color: var(--accent-40); }
+  .lib-art {
+    width: 118px;
+    height: 118px;
+    border-radius: 16px;
+    object-fit: cover;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .lib-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .m-btn.play {
+    width: 86px;
+    height: 86px;
+    background: linear-gradient(145deg, #ffffff 0%, var(--accent) 100%);
+    color: #06080f;
+    border: none;
+    box-shadow: 0 0 28px var(--accent-60);
+  }
+
+  /* Slide 4: PC Stream Deck */
+  .deck-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .deck-stat {
+    padding: 13px 16px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .deck-stat-lbl { font-size: 12px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.8px; }
+  .deck-stat-val { font-size: 20px; font-weight: 800; }
+  .deck-section-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 4px 0 -4px 4px;
+  }
+  .deck-audio-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .deck-macros {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+  }
+  .deck-btn {
+    height: 66px;
+    border-radius: 18px;
+    font-size: 15px;
+    gap: 8px;
+  }
+  .deck-audio-btn {
+    height: 56px;
+    border-radius: 17px;
+    font-size: 15px;
+  }
+
+  /* Visual Alert Banner (Headphone-proof!) */
+  .alert-banner {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-120px);
+    z-index: 120;
+    padding: 16px 34px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(255, 62, 102, 0.96), rgba(180, 20, 58, 0.96));
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    box-shadow: 0 0 50px rgba(255, 62, 102, 0.85);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .alert-banner.show { transform: translateX(-50%) translateY(0); }
+
+  /* Color Wheel Modal */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(4, 6, 12, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .modal-bg.open { opacity: 1; pointer-events: auto; }
+  .color-modal {
+    width: 1040px;
+    border-radius: 36px;
+    padding: 32px 38px;
+    background: linear-gradient(155deg, #1b2030, #0d1018);
+    border: 1px solid var(--accent-40);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 28px 70px rgba(0, 0, 0, 0.75);
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 38px;
+    align-items: center;
+    transform: scale(0.94);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .modal-bg.open .color-modal { transform: scale(1); }
+  .wheel-wrap { position: relative; width: 360px; height: 360px; margin: 0 auto; }
+  #colorWheel { width: 360px; height: 360px; border-radius: 50%; touch-action: none; }
+  .wheel-knob {
+    position: absolute;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 4px solid #ffffff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.75);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    left: 50%;
+    top: 50%;
+  }
+  .modal-right { display: flex; flex-direction: column; gap: 24px; }
+  .modal-top { display: flex; align-items: center; justify-content: space-between; }
+  .modal-top h3 { font-size: 26px; font-weight: 800; }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 30px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 16px var(--accent-60);
+  }
+
+  /* Clean Solid-Black Always-On Clock / Sleep Overlay */
+  .standby {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: #000000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    will-change: opacity;
+  }
+  .standby.active { pointer-events: auto; }
+  .standby-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    will-change: transform, opacity;
+  }
+  .standby.mode-off .standby-inner { opacity: 0 !important; }
+  .standby-time {
+    font-size: 224px;
+    font-weight: 800;
+    letter-spacing: -8px;
+    line-height: 0.95;
+    color: rgba(255, 255, 255, 0.94);
+    text-shadow: 0 0 50px var(--accent-40);
+  }
+  .standby-glow-bar {
+    width: 170px;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--accent);
+    box-shadow: 0 0 24px var(--accent);
+  }
+  .standby-sub {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 26px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    text-transform: capitalize;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%) translateY(90px);
+    z-index: 100;
+    padding: 12px 24px;
+    border-radius: 999px;
+    background: rgba(16, 20, 32, 0.96);
+    border: 1px solid var(--accent-40);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    opacity: 0;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+</style>
+</head>
+<body class="lights-off">
+  <div class="aurora-stage">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="pill-cluster">
+      <div class="glass-pill"><span class="led" id="dotHa"></span><span id="lblHa">HA</span></div>
+      <div class="glass-pill"><span class="led" id="dotPc"></span><span id="lblPc">PC</span></div>
+      <div class="glass-pill"><span class="led ok" id="dotWifi"></span><span id="lblWifi">Wi-Fi</span></div>
+    </div>
+    <div class="pill-cluster">
+      <div class="glass-pill"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg> <span id="lblBat">--%</span></div>
+      <button class="glass-pill btn" id="btnBriCycle"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg> <span id="lblBri">85%</span></button>
+      <button class="glass-pill btn" id="btnSleep"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- LEFT COLUMN -->
+    <section class="left-col">
+      <!-- Lights -->
+      <div class="glass-card anim-card" id="cardLights">
+        <div class="card-head">
+          <h2>Luces</h2>
+          <span class="status-chip" id="badgeLights">OFF</span>
+        </div>
+        <div class="lights-grid">
+          <button class="cap-btn light-toggle-btn" id="btnLightsToggle">
+            <span class="light-bulb-orb"></span>
+            <span id="lblLightsToggle">Encender</span>
+          </button>
+          <div class="presets-row" id="presetsRow"></div>
+          <button class="cap-btn wheel-btn" id="btnOpenWheel">
+            <span class="wheel-ring"></span>
+            <span>Color</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PC + TV -->
+      <div class="split-2">
+        <div class="glass-card anim-card" id="cardPc">
+          <div class="card-head">
+            <h2>PC</h2>
+            <span class="status-chip" id="badgePc">OFF</span>
+          </div>
+          <div class="pc-grid" id="pcActions"></div>
+        </div>
+
+        <div class="glass-card anim-card" id="cardTv">
+          <div class="card-head">
+            <h2>TV</h2>
+            <span class="status-chip" id="badgeTv">--</span>
+          </div>
+          <div class="tv-top">
+            <button class="cap-btn ok tv-pwr" id="btnTvOn"><svg class="ico" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg> Encender</button>
+            <button class="cap-btn danger tv-pwr" id="btnTvOff"><svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Apagar</button>
+          </div>
+          <div class="tv-sep"><span>Audio Servidor</span></div>
+          <div class="tv-vol">
+            <button class="cap-btn vol-cap" id="btnTvVolDown"><svg class="ico" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="16" y1="12" x2="22" y2="12"/></svg></button>
+            <button class="cap-btn vol-cap" id="btnTvMute"><svg class="ico" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></button>
+            <button class="cap-btn vol-cap" id="btnTvVolUp"><svg class="ico" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="19" y1="9" x2="19" y2="15"/><line x1="16" y1="12" x2="22" y2="12"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Capsules -->
+      <div class="quick-row">
+        <div class="glass-card quick-tile anim-card" id="btnSyncRgb">
+          <span class="quick-title">Sync RGB</span>
+          <div class="quick-badge-ico"><svg class="ico ico-md" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="10" x2="6" y2="10"/><line x1="10" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="14" y2="10"/><line x1="18" y1="10" x2="18" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg></div>
+        </div>
+        <div class="glass-card quick-tile anim-card" id="btnPlayFavs">
+          <span class="quick-title">Música</span>
+          <div class="quick-badge-ico"><svg class="ico ico-md" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+        </div>
+        <div class="glass-card quick-tile anim-card" id="btnNextSlide">
+          <span class="quick-title">Siguiente</span>
+          <div class="quick-badge-ico"><svg class="ico ico-md" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Continuous 4-Tab Flex Track -->
+    <section class="glass-card right-card anim-card" id="rightCard">
+      <div class="swipe-viewport" id="swipeViewport">
+        <div class="slides-track" id="slidesTrack">
+          <!-- Tab 0: Clock & Weather -->
+          <div class="slide">
+            <div class="card-head">
+              <h2>Reloj</h2>
+              <span class="status-chip accent" id="wChip">--°</span>
+            </div>
+            <div class="clock-center">
+              <div><span class="clock-digits" id="heroClock">00:00</span><span class="clock-sec" id="heroSec">00</span></div>
+              <div class="clock-date" id="heroDate">--</div>
+            </div>
+            <div class="weather-glass">
+              <div class="weather-l">
+                <span id="wIcon"></span>
+                <div>
+                  <div class="weather-temp" id="wTemp">--°</div>
+                  <div class="weather-cond" id="wCond">--</div>
+                </div>
+              </div>
+              <div class="weather-r">
+                <div>Humedad <strong id="wHum">--%</strong></div>
+                <div>Viento <strong id="wWind">-- km/h</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 1: Server Metrics -->
+          <div class="slide">
+            <div class="card-head">
+              <h2>Servidor</h2>
+              <span class="status-chip ok" id="srvChip">ONLINE</span>
+            </div>
+            <div class="gauges-grid">
+              <div class="gauge-tile">
+                <svg class="g-svg" viewBox="0 0 82 82"><circle class="g-bg" cx="41" cy="41" r="34"/><circle class="g-fg" id="gTemp" cx="41" cy="41" r="34"/></svg>
+                <div><div class="g-val" id="vTemp">--°C</div><div class="g-lbl">Temp</div></div>
+              </div>
+              <div class="gauge-tile">
+                <svg class="g-svg" viewBox="0 0 82 82"><circle class="g-bg" cx="41" cy="41" r="34"/><circle class="g-fg" id="gCpu" cx="41" cy="41" r="34"/></svg>
+                <div><div class="g-val" id="vCpu">--%</div><div class="g-lbl">CPU</div></div>
+              </div>
+              <div class="gauge-tile">
+                <svg class="g-svg" viewBox="0 0 82 82"><circle class="g-bg" cx="41" cy="41" r="34"/><circle class="g-fg" id="gRam" cx="41" cy="41" r="34"/></svg>
+                <div><div class="g-val" id="vRam">--%</div><div class="g-lbl">RAM</div></div>
+              </div>
+              <div class="gauge-tile">
+                <svg class="g-svg" viewBox="0 0 82 82"><circle class="g-bg" cx="41" cy="41" r="34"/><circle class="g-fg" id="gDisk" cx="41" cy="41" r="34"/></svg>
+                <div><div class="g-val" id="vDisk">--%</div><div class="g-lbl">Disco</div></div>
+              </div>
+            </div>
+            <div class="net-strip">
+              <div><div class="net-lbl">↓ ENTRADA</div><div class="net-val" id="vNetIn">--</div></div>
+              <div><div class="net-lbl">↑ SALIDA</div><div class="net-val" id="vNetOut">--</div></div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Services -->
+          <div class="slide">
+            <div class="card-head">
+              <h2>Servicios</h2>
+              <span class="status-chip ok" id="badgeSvcCount">--/--</span>
+            </div>
+            <div class="svc-grid" id="svcGrid"></div>
+          </div>
+
+          <!-- Tab 3: Media Player -->
+          <div class="slide">
+            <div class="card-head">
+              <h2>Música</h2>
+              <span class="status-chip accent" id="musicDevice">--</span>
+            </div>
+            <div class="media-stage">
+              <div class="media-body">
+                <div class="media-cover-wrap paused" id="musicCoverWrap">
+                  <img class="media-cover" id="musicCover" src="" alt="">
+                  <div class="media-cover-fallback">
+                    <svg class="ico" style="width:64px;height:64px;" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                  </div>
+                </div>
+                <div class="media-meta">
+                  <div class="media-title" id="musicTitle">--</div>
+                  <div class="media-artist" id="musicArtist"></div>
+                  <div class="media-prog-track"><div class="media-prog-fill" id="musicProg"></div></div>
+                </div>
+                <div class="media-ctrls">
+                  <button class="m-btn sm" id="btnMedShuffle"><svg class="ico ico-md" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></button>
+                  <button class="m-btn" id="btnMedPrev"><svg class="ico ico-lg" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg></button>
+                  <button class="m-btn play" id="btnMedPlay"><svg class="ico ico-lg" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>
+                  <button class="m-btn" id="btnMedNext"><svg class="ico ico-lg" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
+                  <button class="m-btn sm" id="btnMedRepeat"><svg class="ico ico-md" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span class="rep-one">1</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Tab 4: PC Stream Deck Pro -->
+          <div class="slide">
+            <div class="card-head">
+              <h2>PC Deck</h2>
+              <span class="status-chip accent" id="deckGpuChip">RTX 3050</span>
+            </div>
+            <div class="deck-stats">
+              <div class="deck-stat"><span class="deck-stat-lbl">CPU</span><span class="deck-stat-val" id="dCpu">--</span></div>
+              <div class="deck-stat"><span class="deck-stat-lbl">GPU</span><span class="deck-stat-val" id="dGpu">--</span></div>
+              <div class="deck-stat"><span class="deck-stat-lbl">VRAM</span><span class="deck-stat-val" id="dVram">--</span></div>
+              <div class="deck-stat"><span class="deck-stat-lbl">RAM</span><span class="deck-stat-val" id="dRam">--</span></div>
+            </div>
+            <div class="deck-section-lbl">Salida Audio PC</div>
+            <div class="deck-audio-row">
+              <button class="cap-btn deck-audio-btn" id="btnAudHyperx">Headset</button>
+              <button class="cap-btn deck-audio-btn" id="btnAudAltec">Altavoces</button>
+              <button class="cap-btn deck-audio-btn" id="btnAudBoth">Ambos</button>
+            </div>
+            <div class="deck-section-lbl">Macros rápidas</div>
+            <div class="deck-macros">
+              <button class="cap-btn deck-btn" id="btnMacMic">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+                <span id="lblMacMic">Mic ON</span>
+              </button>
+              <button class="cap-btn deck-btn" id="btnMacShot">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <span>Captura</span>
+              </button>
+              <button class="cap-btn deck-btn" id="btnMacTerm">
+                <svg class="ico" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                <span>Terminal</span>
+              </button>
+              <button class="cap-btn deck-btn" id="btnMacLock">
+                <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Bloquear</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-bar" id="tabBar">
+        <div class="tab-dot active" data-idx="0"></div>
+        <div class="tab-dot" data-idx="1"></div>
+        <div class="tab-dot" data-idx="2"></div>
+        <div class="tab-dot" data-idx="3"></div>
+        <div class="tab-dot" data-idx="4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Color Wheel Modal -->
+  <div class="modal-bg" id="colorModal">
+    <div class="color-modal">
+      <div class="wheel-wrap">
+        <canvas id="colorWheel" width="360" height="360"></canvas>
+        <div class="wheel-knob" id="wheelKnob"></div>
+      </div>
+      <div class="modal-right">
+        <div class="modal-top">
+          <h3>Color</h3>
+          <button class="cap-btn" id="btnCloseWheel" style="height:48px;padding:0 24px;font-size:16px;">Listo</button>
+        </div>
+        <div class="presets-row" id="modalPresetsRow" style="justify-content:flex-start;"></div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:15px;color:var(--text-dim);font-weight:700;">
+            <span>Brillo</span><span id="lblLightBri">100%</span>
+          </div>
+          <input type="range" id="rngLightBri" min="10" max="255" value="255">
+        </div>
+        <button class="cap-btn" id="btnModalSync" style="height:64px;">Sync PC RGB: ON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spotify Library Modal -->
+  <div class="modal-bg" id="libModal">
+    <div class="lib-modal">
+      <div class="lib-head">
+        <div class="lib-controls">
+          <button class="lib-pill active" id="tabLibPl">Playlists</button>
+          <button class="lib-pill" id="tabLibAlb">Álbumes</button>
+        </div>
+        <div class="lib-controls">
+          <button class="lib-pill active" id="btnLibTargetSrv">Servidor</button>
+          <button class="lib-pill" id="btnLibTargetPc">PC</button>
+          <button class="lib-pill active" id="btnBassEq">Graves: ON</button>
+          <button class="cap-btn" id="btnCloseLib" style="height:44px;padding:0 20px;font-size:15px;">Cerrar</button>
+        </div>
+      </div>
+      <div class="lib-grid" id="libGrid"></div>
+    </div>
+  </div>
+
+  <!-- Solid Black Always-On Clock / Sleep Overlay -->
+  <div class="standby" id="standbyScreen">
+    <div class="standby-inner" id="standbyInner">
+      <div class="standby-time" id="standbyTime">00:00</div>
+      <div class="standby-glow-bar"></div>
+      <div class="standby-sub">
+        <span id="standbyDate">--</span>
+        <span>·</span>
+        <span id="standbyWeather">--</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert-banner" id="alertBanner"></div>
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const IDLE_SECONDS = 30;
+  const SLIDE_MS = 12000;
+  const PAUSE_STICKY_MS = 60000;
+  const BRI_STEPS = [85, 100, 65, 45];
+  const NUM_SLIDES = 5;
+  let lastAlertId = 0;
+
+  let state = null;
+  let briIdx = 0;
+  let idleStart = Date.now();
+  let standbyMode = "active"; // active | clock | off
+  let currentSlide = 0;
+  let slideTimer = null;
+  let userOverrodeSlideUntil = 0;
+  let prevMediaStatus = null;
+  let mediaPausedHoldUntil = 0;
+  let mediaOptimisticStatus = null;
+  let mediaOptimisticUntil = 0;
+  let lastColorSent = 0;
+  let selectedRgb = [255, 0, 68];
+  let knownUiVer = null;
+  let libData = null;
+  let libTab = "playlists";
+  let libTarget = "server";
+
+  const $ = id => document.getElementById(id);
+
+  const SVG_PLAY = `<svg class="ico ico-lg" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+  const SVG_PAUSE = `<svg class="ico ico-lg" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
+  const SVG_SUN = `<svg class="ico ico-xl" viewBox="0 0 24 24" style="color:#ffd166"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`;
+  const SVG_MOON = `<svg class="ico ico-xl" viewBox="0 0 24 24" style="color:#b4c6ff"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+  const SVG_CLOUD = `<svg class="ico ico-xl" viewBox="0 0 24 24" style="color:#dbe4f3"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`;
+  const SVG_RAIN = `<svg class="ico ico-xl" viewBox="0 0 24 24" style="color:#69b3ff"><path d="M16 13v8M8 13v8M12 15v8M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg>`;
+  const SVG_WIND = `<svg class="ico ico-xl" viewBox="0 0 24 24" style="color:#a7b6ce"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>`;
+
+  const WEATHER_MAP = {
+    sunny: [SVG_SUN, "Despejado"],
+    "clear-night": [SVG_MOON, "Despejado"],
+    partlycloudy: [SVG_CLOUD, "Parcialmente nublado"],
+    cloudy: [SVG_CLOUD, "Nublado"],
+    rainy: [SVG_RAIN, "Lluvia"],
+    pouring: [SVG_RAIN, "Lluvia fuerte"],
+    snowy: [SVG_CLOUD, "Nieve"],
+    fog: [SVG_CLOUD, "Niebla"],
+    windy: [SVG_WIND, "Viento"],
+  };
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => t.classList.remove("show"), 1600);
+  }
+
+  async function apiPost(url, body = {}) {
+    try {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return await r.json();
+    } catch {
+      return { ok: false };
+    }
+  }
+
+  // Fast 60fps spring press + touch ripple
+  function attachHydraulicFeel(el) {
+    el.addEventListener("pointerdown", e => {
+      const rect = el.getBoundingClientRect();
+      const rip = document.createElement("span");
+      rip.className = "ripple";
+      rip.style.left = `${e.clientX - rect.left}px`;
+      rip.style.top = `${e.clientY - rect.top}px`;
+      el.appendChild(rip);
+      anime({ targets: rip, scale: [0, 2.4], opacity: [0.5, 0], duration: 380, easing: "easeOutCubic", complete: () => rip.remove() });
+      anime.remove(el);
+      anime({ targets: el, scale: 0.96, duration: 90, easing: "easeOutQuad" });
+    });
+    const release = () => {
+      anime.remove(el);
+      anime({ targets: el, scale: 1, duration: 320, easing: "spring(1, 90, 14, 0)" });
+    };
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointerleave", release);
+    el.addEventListener("pointercancel", release);
+  }
+  document.querySelectorAll(".cap-btn, .m-btn, .quick-tile").forEach(attachHydraulicFeel);
+
+  function playWakeAnimation() {
+    const cards = document.querySelectorAll(".anim-card");
+    anime.remove(cards);
+    anime.set(cards, { opacity: 0, translateY: 26, scale: 0.96 });
+    anime({
+      targets: cards,
+      opacity: [0, 1],
+      translateY: [26, 0],
+      scale: [0.96, 1],
+      delay: anime.stagger(42, { start: 20 }),
+      duration: 520,
+      easing: "spring(1, 88, 14, 0)",
+    });
+  }
+
+  // --- Clean, Complete Standby / Always-On Clock Transition ---
+  function resetIdle() { idleStart = Date.now(); }
+
+  function enterStandby(forceOff = false) {
+    const pcOn = !!(state && state.pc_online);
+    const nextMode = (!forceOff && pcOn) ? "clock" : "off";
+    if (standbyMode === nextMode) return;
+    standbyMode = nextMode;
+    document.body.classList.add("in-standby");
+    $("colorModal").classList.remove("open");
+
+    const sb = $("standbyScreen");
+    const inner = $("standbyInner");
+    sb.classList.add("active");
+    sb.classList.toggle("mode-off", nextMode === "off");
+
+    anime.remove([sb, inner]);
+    anime({
+      targets: sb,
+      opacity: [parseFloat(getComputedStyle(sb).opacity) || 0, 1],
+      duration: 320,
+      easing: "easeOutCubic",
+      complete: () => { sb.style.opacity = "1"; }
+    });
+    if (nextMode === "clock") {
+      anime.set(inner, { opacity: 0, scale: 0.94 });
+      anime({ targets: inner, opacity: [0, 1], scale: [0.94, 1], duration: 420, delay: 80, easing: "easeOutCubic" });
+    }
+    apiPost("/api/screen", { mode: nextMode, brightness: nextMode === "clock" ? 28 : 0 });
+  }
+
+  function wakeFromStandby() {
+    if (standbyMode === "active") return;
+    standbyMode = "active";
+    resetIdle();
+    document.body.classList.remove("in-standby");
+    const sb = $("standbyScreen");
+    anime.remove(sb);
+    anime({
+      targets: sb,
+      opacity: [1, 0],
+      duration: 240,
+      easing: "easeOutQuad",
+      complete: () => {
+        sb.classList.remove("active", "mode-off");
+        sb.style.opacity = "0";
+      }
+    });
+    apiPost("/api/screen", { mode: "active", brightness: BRI_STEPS[briIdx] });
+    playWakeAnimation();
+  }
+
+  $("standbyScreen").addEventListener("pointerdown", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    wakeFromStandby();
+  }, { passive: false });
+
+  document.addEventListener("pointerdown", e => {
+    if (standbyMode === "active" && !e.target.closest("#btnSleep")) resetIdle();
+  }, { passive: true });
+
+  setInterval(() => {
+    if (standbyMode !== "active") {
+      if (state) {
+        const want = state.pc_online ? "clock" : "off";
+        if (want !== standbyMode) {
+          standbyMode = want;
+          $("standbyScreen").classList.toggle("mode-off", want === "off");
+          if (want === "clock") {
+            $("standbyInner").style.opacity = "1";
+          }
+          apiPost("/api/screen", { mode: want, brightness: want === "clock" ? 28 : 0 });
+        }
+      }
+      return;
+    }
+    if ((Date.now() - idleStart) / 1000 >= IDLE_SECONDS) {
+      enterStandby(false);
+    }
+  }, 500);
+
+  // --- Clock ---
+  function updateClocks() {
+    const d = new Date();
+    const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    $("heroClock").textContent = hm;
+    $("heroSec").textContent = String(d.getSeconds()).padStart(2, "0");
+    $("standbyTime").textContent = hm;
+    const ds = d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+    $("heroDate").textContent = ds;
+    $("standbyDate").textContent = ds;
+  }
+  updateClocks();
+  setInterval(updateClocks, 1000);
+
+  // --- Bulletproof Continuous Flex-Track Swipe Carousel (60fps 1:1 finger tracking) ---
+  const viewport = $("swipeViewport");
+  const track = $("slidesTrack");
+  const dotEls = Array.from(document.querySelectorAll(".tab-dot"));
+  let trackX = 0;
+
+  function pageWidth() {
+    return viewport.clientWidth || 620;
+  }
+
+  function snapToSlide(targetIdx, animate = true) {
+    currentSlide = (targetIdx + NUM_SLIDES) % NUM_SLIDES;
+    dotEls.forEach((d, i) => d.classList.toggle("active", i === currentSlide));
+    const targetX = -currentSlide * pageWidth();
+    anime.remove(track);
+    if (!animate) {
+      trackX = targetX;
+      track.style.transform = `translate3d(${trackX}px, 0, 0)`;
+      return;
+    }
+    const obj = { x: trackX };
+    anime({
+      targets: obj,
+      x: targetX,
+      duration: 440,
+      easing: "spring(1, 95, 16, 0)",
+      update: () => {
+        trackX = obj.x;
+        track.style.transform = `translate3d(${trackX.toFixed(1)}px, 0, 0)`;
+      },
+      complete: () => {
+        trackX = targetX;
+        track.style.transform = `translate3d(${trackX}px, 0, 0)`;
+      }
+    });
+  }
+
+  function isMediaPinned() {
+    if (Date.now() < userOverrodeSlideUntil) return false;
+    const st = state && state.media ? state.media.status : null;
+    if (st === "playing") return true;
+    if (st === "paused" && Date.now() < mediaPausedHoldUntil) return true;
+    return false;
+  }
+
+  function startCarousel() {
+    clearInterval(slideTimer);
+    slideTimer = setInterval(() => {
+      if (standbyMode === "active" && !swActive && !isMediaPinned()) {
+        snapToSlide(currentSlide + 1, true);
+      }
+    }, SLIDE_MS);
+  }
+  startCarousel();
+
+  let swActive = false, swStartX = 0, swStartT = 0, swBaseX = 0, swDx = 0;
+
+  viewport.addEventListener("pointerdown", e => {
+    if (e.target.closest("button")) return;
+    swActive = true;
+    swStartX = e.clientX;
+    swStartT = Date.now();
+    swDx = 0;
+    anime.remove(track);
+    swBaseX = -currentSlide * pageWidth();
+    trackX = swBaseX;
+    viewport.setPointerCapture(e.pointerId);
+  });
+
+  viewport.addEventListener("pointermove", e => {
+    if (!swActive) return;
+    swDx = e.clientX - swStartX;
+    const w = pageWidth();
+    const minX = -(NUM_SLIDES - 1) * w;
+    let nx = swBaseX + swDx;
+    // Rubber-band resistance at ends
+    if (nx > 0) nx = nx * 0.28;
+    else if (nx < minX) nx = minX + (nx - minX) * 0.28;
+    trackX = nx;
+    track.style.transform = `translate3d(${trackX.toFixed(1)}px, 0, 0)`;
+  });
+
+  function finishSwipe() {
+    if (!swActive) return;
+    swActive = false;
+    const dt = Math.max(1, Date.now() - swStartT);
+    const vel = Math.abs(swDx) / dt; // px/ms
+    const w = pageWidth();
+    let next = currentSlide;
+    if (Math.abs(swDx) > w * 0.16 || (Math.abs(swDx) > 30 && vel > 0.35)) {
+      if (swDx < 0 && currentSlide < NUM_SLIDES - 1) next = currentSlide + 1;
+      else if (swDx > 0 && currentSlide > 0) next = currentSlide - 1;
+    }
+    if (next !== 3) userOverrodeSlideUntil = Date.now() + 25000;
+    else userOverrodeSlideUntil = 0;
+    snapToSlide(next, true);
+    startCarousel();
+  }
+  viewport.addEventListener("pointerup", finishSwipe);
+  viewport.addEventListener("pointercancel", finishSwipe);
+
+  dotEls.forEach(d => {
+    d.addEventListener("click", () => {
+      const idx = Number(d.dataset.idx);
+      if (idx !== 3) userOverrodeSlideUntil = Date.now() + 25000;
+      else userOverrodeSlideUntil = 0;
+      snapToSlide(idx, true);
+      startCarousel();
+    });
+  });
+
+  $("btnNextSlide").addEventListener("click", () => {
+    const next = (currentSlide + 1) % NUM_SLIDES;
+    if (next !== 3) userOverrodeSlideUntil = Date.now() + 25000;
+    else userOverrodeSlideUntil = 0;
+    snapToSlide(next, true);
+    startCarousel();
+  });
+
+  // --- Theme & Gauges ---
+  function applyTheme(lightsOn, rgb) {
+    document.body.classList.toggle("lights-off", !lightsOn);
+    const r = lightsOn ? rgb[0] : 160;
+    const g = lightsOn ? rgb[1] : 196;
+    const b = lightsOn ? rgb[2] : 255;
+    const root = document.documentElement.style;
+    root.setProperty("--ar", r);
+    root.setProperty("--ag", g);
+    root.setProperty("--ab", b);
+    $("cardLights").classList.toggle("lit", lightsOn);
+    $("rightCard").classList.toggle("lit", lightsOn);
+  }
+
+  function setGauge(circleId, pct) {
+    const c = $(circleId);
+    const circ = 214;
+    const p = (pct == null || isNaN(pct)) ? 0 : Math.max(0, Math.min(100, pct));
+    c.style.strokeDashoffset = (circ - (circ * p / 100)).toFixed(1);
+    if (p > 85) c.style.stroke = "var(--danger)";
+    else if (p > 68) c.style.stroke = "var(--warn)";
+    else c.style.stroke = "var(--accent)";
+  }
+
+  // --- Presets (strictly ONE selected) ---
+  let lastPresetsKey = "";
+  function renderPresets(presets, curRgb, lightsOn) {
+    const key = JSON.stringify(presets) + "|" + JSON.stringify(curRgb) + "|" + lightsOn;
+    if (key === lastPresetsKey) return;
+    lastPresetsKey = key;
+
+    const list = presets.slice(0, 6);
+    let bestIdx = -1, bestDist = 999;
+    if (lightsOn) {
+      list.forEach((rgb, i) => {
+        const d = Math.abs(rgb[0] - curRgb[0]) + Math.abs(rgb[1] - curRgb[1]) + Math.abs(rgb[2] - curRgb[2]);
+        if (d < bestDist) { bestDist = d; bestIdx = i; }
+      });
+      if (bestDist > 26) bestIdx = -1;
+    }
+
+    for (const rowId of ["presetsRow", "modalPresetsRow"]) {
+      const row = $(rowId);
+      row.innerHTML = "";
+      list.forEach((rgb, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "preset-orb";
+        const col = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+        btn.style.background = `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.45), ${col} 55%)`;
+        btn.style.color = col;
+        if (idx === bestIdx) btn.classList.add("selected");
+        btn.addEventListener("click", () => {
+          selectedRgb = rgb;
+          applyTheme(true, rgb);
+          renderPresets(presets, rgb, true);
+          apiPost("/api/lights/color", { r: rgb[0], g: rgb[1], b: rgb[2], brightness: Number($("rngLightBri").value) });
+        });
+        row.appendChild(btn);
+      });
+    }
+  }
+
+  // --- PC Card ---
+  let lastPcOnline = null;
+  function renderPcCard(online) {
+    if (online === lastPcOnline) return;
+    lastPcOnline = online;
+    const box = $("pcActions");
+    $("badgePc").textContent = online ? "ON" : "OFF";
+    $("badgePc").className = "status-chip " + (online ? "ok" : "");
+    $("cardPc").classList.toggle("lit", online);
+
+    if (!online) {
+      box.innerHTML = `
+        <button class="cap-btn ok pc-btn" id="btnPcWake" style="grid-column: span 2;">
+          <svg class="ico ico-lg" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Encender</span>
+        </button>`;
+      attachHydraulicFeel($("btnPcWake"));
+      $("btnPcWake").addEventListener("click", async () => {
+        showToast("Encendiendo PC...");
+        await apiPost("/api/pc/wake");
+      });
+    } else {
+      box.innerHTML = `
+        <button class="cap-btn danger pc-btn" id="btnPcOff">
+          <div class="hold-fill" id="holdFill"></div>
+          <svg class="ico ico-lg" style="position:relative;" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+          <span style="position:relative;">Apagar</span>
+        </button>
+        <button class="cap-btn pc-btn" id="btnPcSusp">
+          <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span>Suspender</span>
+        </button>`;
+
+      attachHydraulicFeel($("btnPcSusp"));
+      const btnOff = $("btnPcOff"), fill = $("holdFill");
+      let holdTimer = null;
+      const cancelHold = () => {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        fill.style.transition = "transform 0.14s ease";
+        fill.style.transform = "scaleX(0)";
+      };
+      btnOff.addEventListener("pointerdown", () => {
+        fill.style.transition = "transform 1.2s linear";
+        fill.style.transform = "scaleX(1)";
+        holdTimer = setTimeout(async () => {
+          holdTimer = null;
+          showToast("Apagando PC...");
+          await apiPost("/api/pc/poweroff");
+          cancelHold();
+        }, 1200);
+      });
+      btnOff.addEventListener("pointerup", cancelHold);
+      btnOff.addEventListener("pointerleave", cancelHold);
+      btnOff.addEventListener("pointercancel", cancelHold);
+      $("btnPcSusp").addEventListener("click", async () => { showToast("Suspendiendo PC..."); await apiPost("/api/pc/suspend"); });
+    }
+  }
+
+  // --- Render State ---
+  function renderState(s) {
+    if (s.ui_ver) {
+      if (knownUiVer === null) knownUiVer = s.ui_ver;
+      else if (s.ui_ver !== knownUiVer) { location.reload(); return; }
+    }
+    state = s;
+    selectedRgb = s.lights.rgb || [255, 0, 68];
+
+    // Visual alert banner (wakes panel cleanly if triggered while wearing headphones)
+    if (s.alert && s.alert.title) {
+      $("alertBanner").textContent = s.alert.title;
+      $("alertBanner").classList.add("show");
+      if (s.alert.id !== lastAlertId) {
+        lastAlertId = s.alert.id;
+        if (standbyMode !== "active") wakeFromStandby();
+      }
+    } else {
+      $("alertBanner").classList.remove("show");
+    }
+
+    // PC Deck Telemetry & Audio State
+    const pt = s.pc_telemetry;
+    if (pt) {
+      $("deckGpuChip").textContent = pt.gpu_name || "GPU";
+      $("dCpu").textContent = `${Math.round(pt.cpu_pct || 0)}% · ${pt.cpu_temp != null ? Math.round(pt.cpu_temp) + "°" : "--"}`;
+      $("dGpu").textContent = `${pt.gpu_pct ?? 0}% · ${pt.gpu_temp ?? 0}°`;
+      $("dVram").textContent = `${(pt.vram_used_mb / 1024).toFixed(1)}/${(pt.vram_total_mb / 1024).toFixed(0)}G`;
+      $("dRam").textContent = `${pt.ram_used_gb}/${pt.ram_total_gb}G`;
+    } else {
+      $("dCpu").textContent = "OFF";
+      $("dGpu").textContent = "OFF";
+      $("dVram").textContent = "--";
+      $("dRam").textContent = "--";
+    }
+    const pa = s.pc_audio || {};
+    $("btnAudHyperx").classList.toggle("primary", pa.output_mode === "hyperx");
+    $("btnAudAltec").classList.toggle("primary", pa.output_mode === "altec");
+    $("btnAudBoth").classList.toggle("primary", pa.output_mode === "both");
+    $("btnMacMic").classList.toggle("danger", !!pa.mic_muted);
+    $("lblMacMic").textContent = pa.mic_muted ? "Mic MUTED" : "Mic ON";
+
+    $("dotHa").className = "led " + (s.ha_connected ? "ok" : "off");
+    $("dotPc").className = "led " + (s.pc_online ? "ok" : "off");
+    $("dotWifi").className = "led " + (s.wifi.connected ? "ok" : "off");
+    $("lblWifi").textContent = s.wifi.ssid || "Wi-Fi";
+
+    const bat = s.battery || {};
+    $("lblBat").textContent = `${bat.capacity ?? "--"}%`;
+
+    applyTheme(s.lights.on, selectedRgb);
+    $("badgeLights").textContent = s.lights.on ? "ON" : "OFF";
+    $("badgeLights").className = "status-chip " + (s.lights.on ? "accent" : "");
+    $("lblLightsToggle").textContent = s.lights.on ? "Apagar" : "Encender";
+    $("btnLightsToggle").classList.toggle("primary", s.lights.on);
+    renderPresets(s.lights.presets || [], selectedRgb, s.lights.on);
+
+    $("btnSyncRgb").classList.toggle("lit", !!s.sync_pc_rgb);
+    $("btnModalSync").textContent = `Sync PC RGB: ${s.sync_pc_rgb ? "ON" : "OFF"}`;
+    $("btnModalSync").classList.toggle("primary", !!s.sync_pc_rgb);
+
+    renderPcCard(!!s.pc_online);
+
+    const tvMap = { on: "ON", playing: "ON", idle: "ON", off: "OFF", unavailable: "OFF" };
+    $("badgeTv").textContent = tvMap[s.tv.state] || "OFF";
+    $("badgeTv").className = "status-chip " + (s.tv.on ? "ok" : "");
+    const sa = s.server_audio || {};
+    $("btnTvMute").classList.toggle("danger", !!sa.muted);
+    $("btnBassEq").classList.toggle("active", !!sa.bass);
+    $("btnBassEq").textContent = `Graves: ${sa.bass ? "ON" : "OFF"}`;
+
+    const w = s.weather || {};
+    const [wIco, wTxt] = WEATHER_MAP[w.condition] || [SVG_CLOUD, "--"];
+    $("wIcon").innerHTML = wIco;
+    $("wTemp").textContent = w.temp != null ? `${Math.round(w.temp)}°C` : "--°";
+    $("wChip").textContent = w.temp != null ? `${Math.round(w.temp)}°C` : "--";
+    $("wCond").textContent = wTxt;
+    $("wHum").textContent = w.humidity != null ? `${w.humidity}%` : "--%";
+    $("wWind").textContent = w.wind != null ? `${Math.round(w.wind)} km/h` : "-- km/h";
+    $("standbyWeather").textContent = w.temp != null ? `${Math.round(w.temp)}°C · ${wTxt}` : "";
+
+    const srv = s.server || {};
+    $("vTemp").textContent = srv.cpu_temp != null ? `${srv.cpu_temp.toFixed(1)}°C` : "--";
+    setGauge("gTemp", srv.cpu_temp != null ? Math.min(100, (srv.cpu_temp / 95) * 100) : 0);
+    $("vCpu").textContent = srv.cpu_pct != null ? `${srv.cpu_pct}%` : "--";
+    setGauge("gCpu", srv.cpu_pct);
+    $("vRam").textContent = srv.ram_pct != null ? `${srv.ram_pct}%` : "--";
+    setGauge("gRam", srv.ram_pct);
+    $("vDisk").textContent = srv.disk_pct != null ? `${srv.disk_pct}%` : "--";
+    setGauge("gDisk", srv.disk_pct);
+    $("vNetIn").textContent = srv.net_in != null ? `${srv.net_in} ${srv.net_in_unit}` : "--";
+    $("vNetOut").textContent = srv.net_out != null ? `${srv.net_out} ${srv.net_out_unit}` : "--";
+
+    const svcs = s.services || [];
+    const up = svcs.filter(x => x.up).length;
+    $("badgeSvcCount").textContent = `${up}/${svcs.length}`;
+    $("svcGrid").innerHTML = svcs.map(sv => `
+      <div class="svc-pill ${sv.up ? "up" : "down"}">
+        <div class="svc-l"><span class="led ${sv.up ? "ok" : "off"}"></span><div class="svc-name">${sv.name}</div></div>
+        <div class="svc-ms">${sv.status || (sv.up ? (sv.ms != null ? sv.ms + " ms" : "OK") : "OFF")}</div>
+      </div>`).join("");
+
+    // Media (with optimistic lock so in-flight polls never bounce Play -> Pause -> Play)
+    const m = s.media ? Object.assign({}, s.media) : null;
+    if (m && mediaOptimisticStatus && Date.now() < mediaOptimisticUntil) {
+      if (m.status === mediaOptimisticStatus) {
+        mediaOptimisticStatus = null;
+        mediaOptimisticUntil = 0;
+      } else {
+        m.status = mediaOptimisticStatus;
+      }
+    } else if (Date.now() >= mediaOptimisticUntil) {
+      mediaOptimisticStatus = null;
+    }
+    const curSt = m ? m.status : null;
+    if (prevMediaStatus === "playing" && curSt === "paused") {
+      mediaPausedHoldUntil = Date.now() + PAUSE_STICKY_MS;
+    }
+    if (curSt === "playing" && prevMediaStatus !== "playing") {
+      userOverrodeSlideUntil = 0;
+    }
+    prevMediaStatus = curSt;
+
+    if (m) {
+      const playing = m.status === "playing";
+      $("musicDevice").textContent = m.device_label;
+      $("musicDevice").className = "status-chip " + (playing ? "accent" : "");
+      $("musicTitle").textContent = m.title || "--";
+      $("musicArtist").textContent = m.artist || m.album || "";
+      $("btnMedPlay").innerHTML = playing ? SVG_PAUSE : SVG_PLAY;
+      $("musicCoverWrap").classList.toggle("paused", !playing);
+      if (m.cover) {
+        if ($("musicCover").dataset.src !== m.cover) {
+          $("musicCover").dataset.src = m.cover;
+          $("musicCover").onload = () => $("musicCover").classList.add("loaded");
+          $("musicCover").onerror = () => $("musicCover").classList.remove("loaded");
+          $("musicCover").src = m.cover;
+        }
+      } else {
+        $("musicCover").dataset.src = "";
+        $("musicCover").classList.remove("loaded");
+        $("musicCover").removeAttribute("src");
+      }
+      const pct = m.duration > 0 ? Math.min(100, (m.position / m.duration) * 100) : 0;
+      $("musicProg").style.width = `${pct.toFixed(1)}%`;
+      $("btnMedShuffle").classList.toggle("active", !!m.shuffle);
+      const rep = (m.repeat || "off").toLowerCase();
+      $("btnMedRepeat").classList.toggle("active", rep !== "off");
+      $("btnMedRepeat").classList.toggle("rep-track", rep === "track");
+    } else {
+      $("musicDevice").textContent = "OFF";
+      $("musicDevice").className = "status-chip";
+      $("musicTitle").textContent = "Sin reproducción";
+      $("musicArtist").textContent = "";
+      $("btnMedPlay").innerHTML = SVG_PLAY;
+      $("musicCoverWrap").classList.add("paused");
+      $("musicCover").dataset.src = "";
+      $("musicCover").classList.remove("loaded");
+      $("musicCover").removeAttribute("src");
+      $("musicProg").style.width = "0%";
+      $("btnMedShuffle").classList.remove("active");
+      $("btnMedRepeat").classList.remove("active", "rep-track");
+    }
+
+    if (isMediaPinned() && !swActive && currentSlide !== 3) {
+      snapToSlide(3, true);
+    }
+  }
+
+  function applyMediaUI(m) {
+    if (state) state.media = m;
+    if (m) {
+      const playing = m.status === "playing";
+      $("musicDevice").textContent = m.device_label;
+      $("musicDevice").className = "status-chip " + (playing ? "accent" : "");
+      $("musicTitle").textContent = m.title || "--";
+      $("musicArtist").textContent = m.artist || m.album || "";
+      $("btnMedPlay").innerHTML = playing ? SVG_PAUSE : SVG_PLAY;
+      $("musicCoverWrap").classList.toggle("paused", !playing);
+      if (m.cover) {
+        if ($("musicCover").dataset.src !== m.cover) {
+          $("musicCover").dataset.src = m.cover;
+          $("musicCover").onload = () => $("musicCover").classList.add("loaded");
+          $("musicCover").onerror = () => $("musicCover").classList.remove("loaded");
+          $("musicCover").src = m.cover;
+        }
+      } else {
+        $("musicCover").dataset.src = "";
+        $("musicCover").classList.remove("loaded");
+        $("musicCover").removeAttribute("src");
+      }
+      const pct = m.duration > 0 ? Math.min(100, (m.position / m.duration) * 100) : 0;
+      $("musicProg").style.width = `${pct.toFixed(1)}%`;
+      $("btnMedShuffle").classList.toggle("active", !!m.shuffle);
+      const rep = (m.repeat || "off").toLowerCase();
+      $("btnMedRepeat").classList.toggle("active", rep !== "off");
+      $("btnMedRepeat").classList.toggle("rep-track", rep === "track");
+    } else {
+      $("musicDevice").textContent = "OFF";
+      $("musicDevice").className = "status-chip";
+      $("musicTitle").textContent = "Sin reproducción";
+      $("musicArtist").textContent = "";
+      $("btnMedPlay").innerHTML = SVG_PLAY;
+      $("musicCoverWrap").classList.add("paused");
+      $("musicCover").dataset.src = "";
+      $("musicCover").classList.remove("loaded");
+      $("musicCover").removeAttribute("src");
+      $("musicProg").style.width = "0%";
+      $("btnMedShuffle").classList.remove("active");
+      $("btnMedRepeat").classList.remove("active", "rep-track");
+    }
+  }
+
+  async function poll() {
+    try {
+      const r = await fetch("/api/state", { cache: "no-store" });
+      if (r.ok) renderState(await r.json());
+    } catch {}
+  }
+  poll();
+  setInterval(() => {
+    if (standbyMode === "active") poll();
+  }, 550);
+  setInterval(() => {
+    if (standbyMode !== "active") poll();
+  }, 2200);
+
+  // --- Controls ---
+  $("btnLightsToggle").addEventListener("click", async () => {
+    const res = await apiPost("/api/lights/toggle");
+    if (res.ok) poll();
+  });
+
+  $("btnSyncRgb").addEventListener("click", async () => {
+    const next = !(state && state.sync_pc_rgb);
+    await apiPost("/api/lights/sync_rgb", { enabled: next });
+    showToast(next ? "Sync RGB ON" : "Sync RGB OFF");
+    poll();
+  });
+  $("btnModalSync").addEventListener("click", () => $("btnSyncRgb").click());
+
+  $("btnTvOn").addEventListener("click", () => { showToast("TV ON"); apiPost("/api/tv/on"); });
+  $("btnTvOff").addEventListener("click", () => { showToast("TV OFF"); apiPost("/api/tv/off"); });
+  async function srvVol(action) {
+    const res = await apiPost("/api/server/volume", { action });
+    if (res && res.ok) {
+      $("btnTvMute").classList.toggle("danger", !!res.muted);
+      showToast(res.muted ? "Servidor silenciado" : `Volumen Servidor: ${res.volume}%`);
+    }
+  }
+  $("btnTvVolDown").addEventListener("click", () => srvVol("down"));
+  $("btnTvVolUp").addEventListener("click", () => srvVol("up"));
+  $("btnTvMute").addEventListener("click", () => srvVol("mute"));
+
+  async function pcAud(mode, label) {
+    const res = await apiPost("/api/pc/audio", { mode });
+    if (res && res.ok) { showToast(label); poll(); }
+  }
+  $("btnAudHyperx").addEventListener("click", () => pcAud("hyperx", "Audio PC: Headset"));
+  $("btnAudAltec").addEventListener("click", () => pcAud("altec", "Audio PC: Altavoces"));
+  $("btnAudBoth").addEventListener("click", () => pcAud("both", "Audio PC: Ambos"));
+  $("btnMacMic").addEventListener("click", async () => {
+    const res = await apiPost("/api/pc/audio", { mode: "toggle_mic" });
+    if (res && res.audio) { showToast(res.audio.mic_muted ? "Micrófono silenciado" : "Micrófono activo"); poll(); }
+  });
+  $("btnMacShot").addEventListener("click", () => { showToast("Captura al portapapeles"); apiPost("/api/pc/macro", { name: "screenshot" }); });
+  $("btnMacTerm").addEventListener("click", () => { showToast("Abriendo terminal"); apiPost("/api/pc/macro", { name: "terminal" }); });
+  $("btnMacLock").addEventListener("click", () => { showToast("PC bloqueado"); apiPost("/api/pc/macro", { name: "lock" }); });
+
+  $("btnPlayFavs").addEventListener("click", async () => {
+    userOverrodeSlideUntil = 0;
+    snapToSlide(3, true);
+    const res = await apiPost("/api/media/action", { action: "play_favorites" });
+    if (res && res.media) {
+      mediaOptimisticStatus = null;
+      applyMediaUI(res.media);
+    }
+    showToast(res.target === "pc_spotify" ? "Spotify PC" : "Spotify Servidor");
+    setTimeout(poll, 250);
+  });
+  $("btnMedPrev").addEventListener("click", async () => {
+    const res = await apiPost("/api/media/action", { action: "previous" });
+    if (res && res.media) applyMediaUI(res.media);
+    setTimeout(poll, 200);
+  });
+  $("btnMedPlay").addEventListener("click", async () => {
+    // Optimistic icon toggle + bounce guard, then immediately apply fresh media from response
+    if (state && state.media) {
+      const nowPlaying = state.media.status !== "playing";
+      const targetSt = nowPlaying ? "playing" : "paused";
+      mediaOptimisticStatus = targetSt;
+      mediaOptimisticUntil = Date.now() + 2200;
+      state.media.status = targetSt;
+      $("btnMedPlay").innerHTML = nowPlaying ? SVG_PAUSE : SVG_PLAY;
+      $("musicCoverWrap").classList.toggle("paused", !nowPlaying);
+      $("musicDevice").className = "status-chip " + (nowPlaying ? "accent" : "");
+      if (!nowPlaying) mediaPausedHoldUntil = Date.now() + PAUSE_STICKY_MS;
+    }
+    const res = await apiPost("/api/media/action", { action: "play_pause" });
+    if (res && res.media) {
+      mediaOptimisticStatus = null;
+      mediaOptimisticUntil = 0;
+      applyMediaUI(res.media);
+    } else {
+      setTimeout(poll, 350);
+    }
+  });
+  $("btnMedNext").addEventListener("click", async () => {
+    const res = await apiPost("/api/media/action", { action: "next" });
+    if (res && res.media) applyMediaUI(res.media);
+    setTimeout(poll, 200);
+  });
+  $("btnMedShuffle").addEventListener("click", async () => {
+    const res = await apiPost("/api/media/action", { action: "shuffle" });
+    if (res && res.media) {
+      applyMediaUI(res.media);
+      showToast(res.media.shuffle ? "Aleatorio ON" : "Aleatorio OFF");
+    }
+  });
+  $("btnMedRepeat").addEventListener("click", async () => {
+    const res = await apiPost("/api/media/action", { action: "repeat" });
+    if (res && res.media) {
+      applyMediaUI(res.media);
+      const map = { off: "Repetir OFF", context: "Repetir lista", track: "Repetir canción" };
+      showToast(map[res.media.repeat] || "Repetir");
+    }
+  });
+
+  // --- Spotify Library Picker (tap Album Cover) ---
+  function renderLibGrid() {
+    const grid = $("libGrid");
+    const items = (libData && libData[libTab]) ? libData[libTab] : [];
+    if (!items.length) {
+      grid.innerHTML = `<div style="grid-column:span 4;text-align:center;color:var(--text-dim);padding:40px;">Cargando biblioteca...</div>`;
+      return;
+    }
+    grid.innerHTML = "";
+    items.forEach(it => {
+      const card = document.createElement("button");
+      card.className = "lib-item";
+      card.innerHTML = `<img class="lib-art" loading="lazy" src="${it.cover || ""}" alt=""><div class="lib-name"></div>`;
+      card.querySelector(".lib-name").textContent = it.name;
+      card.addEventListener("click", async () => {
+        $("libModal").classList.remove("open");
+        showToast(`Reproduciendo en ${libTarget === "pc" ? "PC" : "Servidor"}...`);
+        const res = await apiPost("/api/media/play_uri", { uri: it.uri, target: libTarget });
+        if (res && res.media) applyMediaUI(res.media);
+        setTimeout(poll, 350);
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  async function openLibrary() {
+    if (state && state.media && state.media.source === "pc") libTarget = "pc";
+    else libTarget = "server";
+    $("btnLibTargetSrv").classList.toggle("active", libTarget === "server");
+    $("btnLibTargetPc").classList.toggle("active", libTarget === "pc");
+    $("libModal").classList.add("open");
+    renderLibGrid();
+    try {
+      const r = await fetch("/api/media/library", { cache: "no-store" });
+      if (r.ok) { libData = await r.json(); renderLibGrid(); }
+    } catch {}
+  }
+
+  $("musicCoverWrap").addEventListener("click", openLibrary);
+  $("btnCloseLib").addEventListener("click", () => $("libModal").classList.remove("open"));
+  $("libModal").addEventListener("click", e => { if (e.target === $("libModal")) $("libModal").classList.remove("open"); });
+  $("tabLibPl").addEventListener("click", () => {
+    libTab = "playlists";
+    $("tabLibPl").classList.add("active"); $("tabLibAlb").classList.remove("active");
+    renderLibGrid();
+  });
+  $("tabLibAlb").addEventListener("click", () => {
+    libTab = "albums";
+    $("tabLibAlb").classList.add("active"); $("tabLibPl").classList.remove("active");
+    renderLibGrid();
+  });
+  $("btnLibTargetSrv").addEventListener("click", () => {
+    libTarget = "server";
+    $("btnLibTargetSrv").classList.add("active"); $("btnLibTargetPc").classList.remove("active");
+  });
+  $("btnLibTargetPc").addEventListener("click", () => {
+    libTarget = "pc";
+    $("btnLibTargetPc").classList.add("active"); $("btnLibTargetSrv").classList.remove("active");
+  });
+  $("btnBassEq").addEventListener("click", async () => {
+    const next = !(state && state.server_audio && state.server_audio.bass);
+    const res = await apiPost("/api/server/bass", { enabled: next });
+    if (res && res.ok) {
+      $("btnBassEq").classList.toggle("active", !!res.bass);
+      $("btnBassEq").textContent = `Graves: ${res.bass ? "ON" : "OFF"}`;
+      showToast(res.bass ? "Graves EQ activado" : "Audio plano");
+    }
+  });
+
+  $("btnBriCycle").addEventListener("click", () => {
+    briIdx = (briIdx + 1) % BRI_STEPS.length;
+    const pct = BRI_STEPS[briIdx];
+    $("lblBri").textContent = `${pct}%`;
+    apiPost("/api/screen", { mode: "active", brightness: pct });
+  });
+  $("btnSleep").addEventListener("click", e => {
+    e.stopPropagation();
+    enterStandby(false);
+  });
+
+  // --- Color Wheel ---
+  const canvas = $("colorWheel"), ctx = canvas.getContext("2d"), R = canvas.width / 2;
+  function hsvToRgb(h, s, v) {
+    const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) [r, g, b] = [c, x, 0];
+    else if (h < 120) [r, g, b] = [x, c, 0];
+    else if (h < 180) [r, g, b] = [0, c, x];
+    else if (h < 240) [r, g, b] = [0, x, c];
+    else if (h < 300) [r, g, b] = [x, 0, c];
+    else [r, g, b] = [c, 0, x];
+    return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+  }
+  (() => {
+    const img = ctx.createImageData(canvas.width, canvas.height);
+    for (let y = 0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width; x++) {
+        const dx = x - R, dy = y - R, dist = Math.hypot(dx, dy);
+        if (dist <= R) {
+          const [r, g, b] = hsvToRgb(((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360, dist / R, 1);
+          const idx = (y * canvas.width + x) * 4;
+          img.data[idx] = r; img.data[idx + 1] = g; img.data[idx + 2] = b; img.data[idx + 3] = 255;
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  })();
+
+  let picking = false;
+  function pickAt(clientX, clientY, forceSend = false) {
+    const rect = canvas.getBoundingClientRect();
+    let dx = (clientX - rect.left) - R, dy = (clientY - rect.top) - R;
+    const dist = Math.hypot(dx, dy);
+    if (dist > R - 2) { dx = dx * (R - 2) / dist; dy = dy * (R - 2) / dist; }
+    $("wheelKnob").style.left = `${R + dx}px`;
+    $("wheelKnob").style.top = `${R + dy}px`;
+    const rgb = hsvToRgb(((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360, Math.min(1, Math.hypot(dx, dy) / R), 1);
+    selectedRgb = rgb;
+    $("wheelKnob").style.background = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+    applyTheme(true, rgb);
+    const now = Date.now();
+    if (forceSend || now - lastColorSent > 180) {
+      lastColorSent = now;
+      apiPost("/api/lights/color", { r: rgb[0], g: rgb[1], b: rgb[2], brightness: Number($("rngLightBri").value) });
+    }
+  }
+  canvas.addEventListener("pointerdown", e => { picking = true; canvas.setPointerCapture(e.pointerId); pickAt(e.clientX, e.clientY, true); });
+  canvas.addEventListener("pointermove", e => { if (picking) pickAt(e.clientX, e.clientY, false); });
+  canvas.addEventListener("pointerup", e => { if (picking) { picking = false; pickAt(e.clientX, e.clientY, true); } });
+
+  $("rngLightBri").addEventListener("input", () => { $("lblLightBri").textContent = `${Math.round((Number($("rngLightBri").value) / 255) * 100)}%`; });
+  $("rngLightBri").addEventListener("change", () => apiPost("/api/lights/color", { r: selectedRgb[0], g: selectedRgb[1], b: selectedRgb[2], brightness: Number($("rngLightBri").value) }));
+
+  $("btnOpenWheel").addEventListener("click", () => $("colorModal").classList.add("open"));
+  $("btnCloseWheel").addEventListener("click", () => $("colorModal").classList.remove("open"));
+  $("colorModal").addEventListener("click", e => { if (e.target === $("colorModal")) $("colorModal").classList.remove("open"); });
+
+  snapToSlide(0, false);
+  playWakeAnimation();
+})();
+</script>
+</body>
+</html>

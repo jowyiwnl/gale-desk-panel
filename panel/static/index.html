@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1600, height=720, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -1053,13 +1053,13 @@
       <!-- Lights -->
       <div class="glass-card anim-card" id="cardLights">
         <div class="card-head">
-          <h2>Luces</h2>
+          <h2>Lights</h2>
           <span class="status-chip" id="badgeLights">OFF</span>
         </div>
         <div class="lights-grid">
           <button class="cap-btn light-toggle-btn" id="btnLightsToggle">
             <span class="light-bulb-orb"></span>
-            <span id="lblLightsToggle">Encender</span>
+            <span id="lblLightsToggle">Turn On</span>
           </button>
           <div class="presets-row" id="presetsRow"></div>
           <button class="cap-btn wheel-btn" id="btnOpenWheel">
@@ -1088,7 +1088,7 @@
             <button class="cap-btn ok tv-pwr" id="btnTvOn"><svg class="ico" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg> Encender</button>
             <button class="cap-btn danger tv-pwr" id="btnTvOff"><svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Apagar</button>
           </div>
-          <div class="tv-sep"><span>Audio Servidor</span></div>
+          <div class="tv-sep"><span>Server Audio</span></div>
           <div class="tv-vol">
             <button class="cap-btn vol-cap" id="btnTvVolDown"><svg class="ico" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="16" y1="12" x2="22" y2="12"/></svg></button>
             <button class="cap-btn vol-cap" id="btnTvMute"><svg class="ico" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></button>
@@ -1104,11 +1104,11 @@
           <div class="quick-badge-ico"><svg class="ico ico-md" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="10" x2="6" y2="10"/><line x1="10" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="14" y2="10"/><line x1="18" y1="10" x2="18" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg></div>
         </div>
         <div class="glass-card quick-tile anim-card" id="btnPlayFavs">
-          <span class="quick-title">Música</span>
+          <span class="quick-title">Music</span>
           <div class="quick-badge-ico"><svg class="ico ico-md" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
         </div>
         <div class="glass-card quick-tile anim-card" id="btnNextSlide">
-          <span class="quick-title">Siguiente</span>
+          <span class="quick-title">Next</span>
           <div class="quick-badge-ico"><svg class="ico ico-md" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
         </div>
       </div>
@@ -1121,7 +1121,7 @@
           <!-- Tab 0: Clock & Weather -->
           <div class="slide">
             <div class="card-head">
-              <h2>Reloj</h2>
+              <h2>Clock</h2>
               <span class="status-chip accent" id="wChip">--°</span>
             </div>
             <div class="clock-center">
@@ -1137,8 +1137,8 @@
                 </div>
               </div>
               <div class="weather-r">
-                <div>Humedad <strong id="wHum">--%</strong></div>
-                <div>Viento <strong id="wWind">-- km/h</strong></div>
+                <div>Humidity <strong id="wHum">--%</strong></div>
+                <div>Wind <strong id="wWind">-- km/h</strong></div>
               </div>
             </div>
           </div>
@@ -1146,7 +1146,7 @@
           <!-- Tab 1: Server Metrics -->
           <div class="slide">
             <div class="card-head">
-              <h2>Servidor</h2>
+              <h2>Server</h2>
               <span class="status-chip ok" id="srvChip">ONLINE</span>
             </div>
             <div class="gauges-grid">
@@ -1164,19 +1164,19 @@
               </div>
               <div class="gauge-tile">
                 <svg class="g-svg" viewBox="0 0 82 82"><circle class="g-bg" cx="41" cy="41" r="34"/><circle class="g-fg" id="gDisk" cx="41" cy="41" r="34"/></svg>
-                <div><div class="g-val" id="vDisk">--%</div><div class="g-lbl">Disco</div></div>
+                <div><div class="g-val" id="vDisk">--%</div><div class="g-lbl">Disk</div></div>
               </div>
             </div>
             <div class="net-strip">
-              <div><div class="net-lbl">↓ ENTRADA</div><div class="net-val" id="vNetIn">--</div></div>
-              <div><div class="net-lbl">↑ SALIDA</div><div class="net-val" id="vNetOut">--</div></div>
+              <div><div class="net-lbl">↓ IN</div><div class="net-val" id="vNetIn">--</div></div>
+              <div><div class="net-lbl">↑ OUT</div><div class="net-val" id="vNetOut">--</div></div>
             </div>
           </div>
 
           <!-- Tab 2: Services -->
           <div class="slide">
             <div class="card-head">
-              <h2>Servicios</h2>
+              <h2>Services</h2>
               <span class="status-chip ok" id="badgeSvcCount">--/--</span>
             </div>
             <div class="svc-grid" id="svcGrid"></div>
@@ -1185,7 +1185,7 @@
           <!-- Tab 3: Media Player -->
           <div class="slide">
             <div class="card-head">
-              <h2>Música</h2>
+              <h2>Music</h2>
               <span class="status-chip accent" id="musicDevice">--</span>
             </div>
             <div class="media-stage">
@@ -1215,7 +1215,7 @@
           <div class="slide">
             <div class="card-head">
               <h2>PC Deck</h2>
-              <span class="status-chip accent" id="deckGpuChip">RTX 3050</span>
+              <span class="status-chip accent" id="deckGpuChip">GPU</span>
             </div>
             <div class="deck-stats">
               <div class="deck-stat"><span class="deck-stat-lbl">CPU</span><span class="deck-stat-val" id="dCpu">--</span></div>
@@ -1223,13 +1223,13 @@
               <div class="deck-stat"><span class="deck-stat-lbl">VRAM</span><span class="deck-stat-val" id="dVram">--</span></div>
               <div class="deck-stat"><span class="deck-stat-lbl">RAM</span><span class="deck-stat-val" id="dRam">--</span></div>
             </div>
-            <div class="deck-section-lbl">Salida Audio PC</div>
+            <div class="deck-section-lbl">PC Audio Output</div>
             <div class="deck-audio-row">
               <button class="cap-btn deck-audio-btn" id="btnAudHyperx">Headset</button>
-              <button class="cap-btn deck-audio-btn" id="btnAudAltec">Altavoces</button>
-              <button class="cap-btn deck-audio-btn" id="btnAudBoth">Ambos</button>
+              <button class="cap-btn deck-audio-btn" id="btnAudAltec">Speakers</button>
+              <button class="cap-btn deck-audio-btn" id="btnAudBoth">Both</button>
             </div>
-            <div class="deck-section-lbl">Macros rápidas</div>
+            <div class="deck-section-lbl">Quick Macros</div>
             <div class="deck-macros">
               <button class="cap-btn deck-btn" id="btnMacMic">
                 <svg class="ico" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
@@ -1237,7 +1237,7 @@
               </button>
               <button class="cap-btn deck-btn" id="btnMacShot">
                 <svg class="ico" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                <span>Captura</span>
+                <span>Screenshot</span>
               </button>
               <button class="cap-btn deck-btn" id="btnMacTerm">
                 <svg class="ico" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
@@ -1245,7 +1245,7 @@
               </button>
               <button class="cap-btn deck-btn" id="btnMacLock">
                 <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span>Bloquear</span>
+                <span>Lock</span>
               </button>
             </div>
           </div>
@@ -1272,12 +1272,12 @@
       <div class="modal-right">
         <div class="modal-top">
           <h3>Color</h3>
-          <button class="cap-btn" id="btnCloseWheel" style="height:48px;padding:0 24px;font-size:16px;">Listo</button>
+          <button class="cap-btn" id="btnCloseWheel" style="height:48px;padding:0 24px;font-size:16px;">Done</button>
         </div>
         <div class="presets-row" id="modalPresetsRow" style="justify-content:flex-start;"></div>
         <div style="display:flex;flex-direction:column;gap:10px;">
           <div style="display:flex;justify-content:space-between;font-size:15px;color:var(--text-dim);font-weight:700;">
-            <span>Brillo</span><span id="lblLightBri">100%</span>
+            <span>Brightness</span><span id="lblLightBri">100%</span>
           </div>
           <input type="range" id="rngLightBri" min="10" max="255" value="255">
         </div>
@@ -1292,13 +1292,13 @@
       <div class="lib-head">
         <div class="lib-controls">
           <button class="lib-pill active" id="tabLibPl">Playlists</button>
-          <button class="lib-pill" id="tabLibAlb">Álbumes</button>
+          <button class="lib-pill" id="tabLibAlb">Albums</button>
         </div>
         <div class="lib-controls">
-          <button class="lib-pill active" id="btnLibTargetSrv">Servidor</button>
+          <button class="lib-pill active" id="btnLibTargetSrv">Server</button>
           <button class="lib-pill" id="btnLibTargetPc">PC</button>
-          <button class="lib-pill active" id="btnBassEq">Graves: ON</button>
-          <button class="cap-btn" id="btnCloseLib" style="height:44px;padding:0 20px;font-size:15px;">Cerrar</button>
+          <button class="lib-pill active" id="btnBassEq">Bass: ON</button>
+          <button class="cap-btn" id="btnCloseLib" style="height:44px;padding:0 20px;font-size:15px;">Close</button>
         </div>
       </div>
       <div class="lib-grid" id="libGrid"></div>
@@ -1359,15 +1359,15 @@
   const SVG_WIND = `<svg class="ico ico-xl" viewBox="0 0 24 24" style="color:#a7b6ce"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>`;
 
   const WEATHER_MAP = {
-    sunny: [SVG_SUN, "Despejado"],
-    "clear-night": [SVG_MOON, "Despejado"],
-    partlycloudy: [SVG_CLOUD, "Parcialmente nublado"],
-    cloudy: [SVG_CLOUD, "Nublado"],
-    rainy: [SVG_RAIN, "Lluvia"],
-    pouring: [SVG_RAIN, "Lluvia fuerte"],
-    snowy: [SVG_CLOUD, "Nieve"],
-    fog: [SVG_CLOUD, "Niebla"],
-    windy: [SVG_WIND, "Viento"],
+    sunny: [SVG_SUN, "Sunny"],
+    "clear-night": [SVG_MOON, "Clear"],
+    partlycloudy: [SVG_CLOUD, "Partly Cloudy"],
+    cloudy: [SVG_CLOUD, "Cloudy"],
+    rainy: [SVG_RAIN, "Rainy"],
+    pouring: [SVG_RAIN, "Heavy Rain"],
+    snowy: [SVG_CLOUD, "Snow"],
+    fog: [SVG_CLOUD, "Fog"],
+    windy: [SVG_WIND, "Windy"],
   };
 
   function showToast(msg) {
@@ -1518,7 +1518,7 @@
     $("heroClock").textContent = hm;
     $("heroSec").textContent = String(d.getSeconds()).padStart(2, "0");
     $("standbyTime").textContent = hm;
-    const ds = d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+    const ds = d.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" });
     $("heroDate").textContent = ds;
     $("standbyDate").textContent = ds;
   }
@@ -1720,11 +1720,11 @@
       box.innerHTML = `
         <button class="cap-btn ok pc-btn" id="btnPcWake" style="grid-column: span 2;">
           <svg class="ico ico-lg" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          <span>Encender</span>
+          <span>Power On</span>
         </button>`;
       attachHydraulicFeel($("btnPcWake"));
       $("btnPcWake").addEventListener("click", async () => {
-        showToast("Encendiendo PC...");
+        showToast("Waking PC...");
         await apiPost("/api/pc/wake");
       });
     } else {
@@ -1732,11 +1732,11 @@
         <button class="cap-btn danger pc-btn" id="btnPcOff">
           <div class="hold-fill" id="holdFill"></div>
           <svg class="ico ico-lg" style="position:relative;" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
-          <span style="position:relative;">Apagar</span>
+          <span style="position:relative;">Shut Down</span>
         </button>
         <button class="cap-btn pc-btn" id="btnPcSusp">
           <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          <span>Suspender</span>
+          <span>Suspend</span>
         </button>`;
 
       attachHydraulicFeel($("btnPcSusp"));
@@ -1753,7 +1753,7 @@
         fill.style.transform = "scaleX(1)";
         holdTimer = setTimeout(async () => {
           holdTimer = null;
-          showToast("Apagando PC...");
+          showToast("Shutting down PC...");
           await apiPost("/api/pc/poweroff");
           cancelHold();
         }, 1200);
@@ -1761,7 +1761,7 @@
       btnOff.addEventListener("pointerup", cancelHold);
       btnOff.addEventListener("pointerleave", cancelHold);
       btnOff.addEventListener("pointercancel", cancelHold);
-      $("btnPcSusp").addEventListener("click", async () => { showToast("Suspendiendo PC..."); await apiPost("/api/pc/suspend"); });
+      $("btnPcSusp").addEventListener("click", async () => { showToast("Suspending PC..."); await apiPost("/api/pc/suspend"); });
     }
   }
 
@@ -1818,7 +1818,7 @@
     applyTheme(s.lights.on, selectedRgb);
     $("badgeLights").textContent = s.lights.on ? "ON" : "OFF";
     $("badgeLights").className = "status-chip " + (s.lights.on ? "accent" : "");
-    $("lblLightsToggle").textContent = s.lights.on ? "Apagar" : "Encender";
+    $("lblLightsToggle").textContent = s.lights.on ? "Turn Off" : "Turn On";
     $("btnLightsToggle").classList.toggle("primary", s.lights.on);
     renderPresets(s.lights.presets || [], selectedRgb, s.lights.on);
 
@@ -1834,7 +1834,7 @@
     const sa = s.server_audio || {};
     $("btnTvMute").classList.toggle("danger", !!sa.muted);
     $("btnBassEq").classList.toggle("active", !!sa.bass);
-    $("btnBassEq").textContent = `Graves: ${sa.bass ? "ON" : "OFF"}`;
+    $("btnBassEq").textContent = `Bass: ${sa.bass ? "ON" : "OFF"}`;
 
     const w = s.weather || {};
     const [wIco, wTxt] = WEATHER_MAP[w.condition] || [SVG_CLOUD, "--"];
@@ -1917,7 +1917,7 @@
     } else {
       $("musicDevice").textContent = "OFF";
       $("musicDevice").className = "status-chip";
-      $("musicTitle").textContent = "Sin reproducción";
+      $("musicTitle").textContent = "Nothing playing";
       $("musicArtist").textContent = "";
       $("btnMedPlay").innerHTML = SVG_PLAY;
       $("musicCoverWrap").classList.add("paused");
@@ -1965,7 +1965,7 @@
     } else {
       $("musicDevice").textContent = "OFF";
       $("musicDevice").className = "status-chip";
-      $("musicTitle").textContent = "Sin reproducción";
+      $("musicTitle").textContent = "Nothing playing";
       $("musicArtist").textContent = "";
       $("btnMedPlay").innerHTML = SVG_PLAY;
       $("musicCoverWrap").classList.add("paused");
@@ -2012,7 +2012,7 @@
     const res = await apiPost("/api/server/volume", { action });
     if (res && res.ok) {
       $("btnTvMute").classList.toggle("danger", !!res.muted);
-      showToast(res.muted ? "Servidor silenciado" : `Volumen Servidor: ${res.volume}%`);
+      showToast(res.muted ? "Server muted" : `Server Volume: ${res.volume}%`);
     }
   }
   $("btnTvVolDown").addEventListener("click", () => srvVol("down"));
@@ -2023,15 +2023,15 @@
     const res = await apiPost("/api/pc/audio", { mode });
     if (res && res.ok) { showToast(label); poll(); }
   }
-  $("btnAudHyperx").addEventListener("click", () => pcAud("hyperx", "Audio PC: Headset"));
-  $("btnAudAltec").addEventListener("click", () => pcAud("altec", "Audio PC: Altavoces"));
-  $("btnAudBoth").addEventListener("click", () => pcAud("both", "Audio PC: Ambos"));
+  $("btnAudHyperx").addEventListener("click", () => pcAud("hyperx", "PC Audio: Headset"));
+  $("btnAudAltec").addEventListener("click", () => pcAud("altec", "PC Audio: Speakers"));
+  $("btnAudBoth").addEventListener("click", () => pcAud("both", "PC Audio: Both"));
   $("btnMacMic").addEventListener("click", async () => {
     const res = await apiPost("/api/pc/audio", { mode: "toggle_mic" });
-    if (res && res.audio) { showToast(res.audio.mic_muted ? "Micrófono silenciado" : "Micrófono activo"); poll(); }
+    if (res && res.audio) { showToast(res.audio.mic_muted ? "Microphone muted" : "Microphone active"); poll(); }
   });
-  $("btnMacShot").addEventListener("click", () => { showToast("Captura al portapapeles"); apiPost("/api/pc/macro", { name: "screenshot" }); });
-  $("btnMacTerm").addEventListener("click", () => { showToast("Abriendo terminal"); apiPost("/api/pc/macro", { name: "terminal" }); });
+  $("btnMacShot").addEventListener("click", () => { showToast("Screenshot copied"); apiPost("/api/pc/macro", { name: "screenshot" }); });
+  $("btnMacTerm").addEventListener("click", () => { showToast("Opening terminal"); apiPost("/api/pc/macro", { name: "terminal" }); });
   $("btnMacLock").addEventListener("click", () => { showToast("PC bloqueado"); apiPost("/api/pc/macro", { name: "lock" }); });
 
   $("btnPlayFavs").addEventListener("click", async () => {
@@ -2042,7 +2042,7 @@
       mediaOptimisticStatus = null;
       applyMediaUI(res.media);
     }
-    showToast(res.target === "pc_spotify" ? "Spotify PC" : "Spotify Servidor");
+    showToast(res.target === "pc_spotify" ? "Spotify PC" : "Spotify Server");
     setTimeout(poll, 250);
   });
   $("btnMedPrev").addEventListener("click", async () => {
@@ -2081,14 +2081,14 @@
     const res = await apiPost("/api/media/action", { action: "shuffle" });
     if (res && res.media) {
       applyMediaUI(res.media);
-      showToast(res.media.shuffle ? "Aleatorio ON" : "Aleatorio OFF");
+      showToast(res.media.shuffle ? "Shuffle ON" : "Shuffle OFF");
     }
   });
   $("btnMedRepeat").addEventListener("click", async () => {
     const res = await apiPost("/api/media/action", { action: "repeat" });
     if (res && res.media) {
       applyMediaUI(res.media);
-      const map = { off: "Repetir OFF", context: "Repetir lista", track: "Repetir canción" };
+      const map = { off: "Repeat OFF", context: "Repeat playlist", track: "Repeat track" };
       showToast(map[res.media.repeat] || "Repetir");
     }
   });
@@ -2098,7 +2098,7 @@
     const grid = $("libGrid");
     const items = (libData && libData[libTab]) ? libData[libTab] : [];
     if (!items.length) {
-      grid.innerHTML = `<div style="grid-column:span 4;text-align:center;color:var(--text-dim);padding:40px;">Cargando biblioteca...</div>`;
+      grid.innerHTML = `<div style="grid-column:span 4;text-align:center;color:var(--text-dim);padding:40px;">Loading library...</div>`;
       return;
     }
     grid.innerHTML = "";
@@ -2109,7 +2109,7 @@
       card.querySelector(".lib-name").textContent = it.name;
       card.addEventListener("click", async () => {
         $("libModal").classList.remove("open");
-        showToast(`Reproduciendo en ${libTarget === "pc" ? "PC" : "Servidor"}...`);
+        showToast(`Playing on ${libTarget === "pc" ? "PC" : "Server"}...`);
         const res = await apiPost("/api/media/play_uri", { uri: it.uri, target: libTarget });
         if (res && res.media) applyMediaUI(res.media);
         setTimeout(poll, 350);
@@ -2157,8 +2157,8 @@
     const res = await apiPost("/api/server/bass", { enabled: next });
     if (res && res.ok) {
       $("btnBassEq").classList.toggle("active", !!res.bass);
-      $("btnBassEq").textContent = `Graves: ${res.bass ? "ON" : "OFF"}`;
-      showToast(res.bass ? "Graves EQ activado" : "Audio plano");
+      $("btnBassEq").textContent = `Bass: ${res.bass ? "ON" : "OFF"}`;
+      showToast(res.bass ? "Bass EQ enabled" : "Flat EQ");
     }
   });
 

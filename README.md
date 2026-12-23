@@ -110,6 +110,10 @@ See [`.env.example`](.env.example) for every available variable:
 
 ---
 
+## Credits
+
+Designed and hardware-tested by [@jowyiwnl](https://github.com/jowyiwnl), co-developed with **Antigravity (Google DeepMind)**.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
